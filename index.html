@@ -829,6 +829,9 @@
                 state.activities.push(targetActivity);
             }
 
+            // Pastikan hanya siswa dengan nama valid yang dikirim
+            const validStudents = state.students.filter(st => !isLegendOrInvalidName(st.name));
+
             const payload = {
                 action: 'syncUp',
                 activityName: targetActivity,
@@ -836,7 +839,7 @@
                 classes: state.classes,
                 classConfigs: state.classConfigs,
                 tpCount: state.tpCount,
-                students: state.students
+                students: validStudents
             };
 
             try {
@@ -940,7 +943,7 @@
                         document.getElementById('tpCountSelect').value = String(state.tpCount);
                     }
                     if (Array.isArray(d.students)) {
-                        state.students = d.students;
+                        state.students = d.students.filter(st => !isLegendOrInvalidName(st.name));
                         state.students.forEach(st => computeStudentBaseGrades(st));
                     }
                     renderAllViews();
@@ -992,176 +995,6 @@
 
             renderAllViews();
             showToast('Nilai kegiatan sebelumnya aman di Spreadsheet. Silakan pilih Nama Penilaian/Semester baru lalu simpan!', 'success');
-        });
-
-        // ==================== SINKRONISASI DUA ARAH GOOGLE SPREADSHEET ====================
-        async function syncPushToSpreadsheet(archiveLabel = '') {
-            const url = (DEFAULT_SPREADSHEET_URL || document.getElementById('setSpreadsheetUrl').value || state.spreadsheetUrl || '').trim();
-            if (!url) {
-                showToast('Isi URL Web App Google Spreadsheet terlebih dahulu di menu Pengaturan Awal.', 'warning');
-                navigateTo('settings');
-                return false;
-            }
-            if (!url.includes('/exec')) {
-                showToast('URL salah! Gunakan URL Web App yang berakhiran /exec (bukan /dev atau link spreadsheet).', 'error');
-                return false;
-            }
-            state.spreadsheetUrl = url;
-            localStorage.setItem('katrol_spreadsheet_url', url);
-
-            const payload = {
-                action: 'syncUp',
-                archiveLabel: archiveLabel,
-                settings: state.settings,
-                classes: state.classes,
-                classConfigs: state.classConfigs,
-                tpCount: state.tpCount,
-                students: state.students
-            };
-
-            try {
-                showToast(archiveLabel ? `Mengarsipkan data periode [${archiveLabel}]...` : 'Mengirim data ke Google Spreadsheet...', 'info');
-                const res = await fetch(url, {
-                    method: 'POST',
-                    redirect: 'follow',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
-                const text = await res.text();
-                let json = null;
-                try { json = JSON.parse(text); } catch (_) {}
-
-                if (json && json.status === 'success') {
-                    showToast(
-                        archiveLabel
-                            ? `Berhasil diarsipkan ke tab [${archiveLabel}] di Spreadsheet!`
-                            : `Berhasil sinkron! Sheet kelas (${state.classes.join(', ')}) telah diperbarui di Spreadsheet.`,
-                        'success'
-                    );
-                    return true;
-                } else {
-                    await fetch(url, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload)
-                    });
-                    showToast('Permintaan sinkronisasi terkirim! Silakan cek tab di Google Spreadsheet Anda.', 'success');
-                    return true;
-                }
-            } catch (err) {
-                console.error(err);
-                try {
-                    await fetch(url, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload)
-                    });
-                    showToast('Data terkirim ke Spreadsheet (mode fallback). Silakan refresh tab Google Spreadsheet Anda.', 'success');
-                    return true;
-                } catch (e2) {
-                    showToast('Gagal terhubung ke Google Spreadsheet. Periksa koneksi internet & URL /exec.', 'error');
-                    return false;
-                }
-            }
-        }
-
-        async function syncPullFromSpreadsheet() {
-            const url = (state.spreadsheetUrl || document.getElementById('setSpreadsheetUrl').value || '').trim();
-            if (!url) {
-                showToast('Isi URL Web App Google Spreadsheet terlebih dahulu di menu Pengaturan Awal.', 'warning');
-                navigateTo('settings');
-                return;
-            }
-            state.spreadsheetUrl = url;
-            localStorage.setItem('katrol_spreadsheet_url', url);
-
-            try {
-                showToast('Mengambil data terbaru dari Google Spreadsheet...', 'info');
-                const separator = url.includes('?') ? '&' : '?';
-                const res = await fetch(`${url}${separator}action=syncDown&t=${Date.now()}`);
-                const json = await res.json();
-
-                if (json.status === 'success' && json.data) {
-                    const d = json.data;
-                    if (d.settings) {
-                        Object.assign(state.settings, d.settings);
-                        document.getElementById('setSchoolName').value = state.settings.schoolName || '';
-                        document.getElementById('setSubject').value = state.settings.subject || '';
-                        document.getElementById('setTeacherName').value = state.settings.teacherName || '';
-                        document.getElementById('setTeacherNip').value = state.settings.teacherNip || '';
-                        document.getElementById('setAssessmentName').value = state.settings.assessmentName || 'Penilaian Sumatif Akhir Semester (PSAS)';
-                        document.getElementById('setSemester').value = state.settings.semester || 'I / GANJIL';
-                        document.getElementById('setAcademicYear').value = state.settings.academicYear || '2026/2027';
-                        document.getElementById('setDatePlace').value = state.settings.datePlace || 'Bekasi, Desember 2026';
-                    }
-                    if (d.classes && d.classes.length > 0) {
-                        state.classes = d.classes;
-                        if (!state.classes.includes(state.activeClass)) {
-                            state.activeClass = state.classes[0];
-                        }
-                    }
-                    if (d.classConfigs) {
-                        state.classConfigs = d.classConfigs;
-                    }
-                    if (d.tpCount) {
-                        state.tpCount = Math.max(5, Math.min(10, Number(d.tpCount) || 5));
-                        document.getElementById('tpCountSelect').value = String(state.tpCount);
-                    }
-                    if (Array.isArray(d.students)) {
-                        state.students = d.students;
-                        state.students.forEach(st => computeStudentBaseGrades(st));
-                    }
-                    renderAllViews();
-                    showToast(`Berhasil menarik ${state.students.length} data siswa dari Google Spreadsheet.`, 'success');
-                } else {
-                    showToast(json.message || 'Gagal membaca data dari Spreadsheet.', 'error');
-                }
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal mengambil data dari Google Spreadsheet. Periksa URL Web App.', 'error');
-            }
-        }
-
-        document.getElementById('syncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
-        document.getElementById('testSyncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
-        document.getElementById('syncPullBtn').addEventListener('click', syncPullFromSpreadsheet);
-        document.getElementById('testSyncPullBtn').addEventListener('click', syncPullFromSpreadsheet);
-
-        // Arsipkan Penilaian Lama ke Spreadsheet & Mulai Penilaian Baru
-        document.getElementById('archiveAndNewBtn').addEventListener('click', async () => {
-            if (state.students.length === 0) {
-                showToast('Belum ada data siswa untuk diarsipkan.', 'warning');
-                return;
-            }
-            const assessShort = getAssessmentShort();
-            const yrShort = (state.settings.academicYear || '2026-2027').replace(/\//g, '-');
-            const label = `${assessShort} ${yrShort}`;
-
-            const ok = await syncPushToSpreadsheet(label);
-            if (!ok) return;
-
-            // Reset nilai siswa untuk penilaian periode berikutnya sambil mempertahankan daftar nama & kelas
-            state.students.forEach(st => {
-                st.tp = Array(10).fill(null);
-                st.psts = null;
-                st.psas = null;
-                st.importedNa = null;
-                st.importedRapor = null;
-                st.na = null;
-                st.raporAsli = null;
-                st.raporKatrol = null;
-                st.nilaiAkhir = null;
-                st.draftNilaiAkhir = null;
-                st.isEdited = false;
-            });
-            state.classes.forEach(cls => {
-                state.classConfigs[cls] = { min: 75, max: 95, isProcessed: false, hasUnsavedChanges: false };
-            });
-
-            renderAllViews();
-            showToast(`Data lama tersimpan di tab arsip [${label}]. Daftar nama siswa siap untuk penilaian baru!`, 'success');
         });
 
         // ==================== PENGELOLAAN KELAS, TP & INPUT KATROL ====================
@@ -1268,15 +1101,17 @@
             const str = String(rawName || '').trim();
             if (!str) return true;
             if (str.startsWith(':')) return true;
+            if (/^\d+([.,]\d+)?$/.test(str)) return true; // Abaikan jika sel nama hanya berisi angka
             const upper = str.toUpperCase();
             const forbidden = [
                 'NAMA SISWA', 'NAMA', 'TUJUAN PEMBELAJARAN', 'LINGKUP MATERI',
                 'SUMATIF TENGAH SEMESTER', 'SUMATIF AKHIR SEMESTER',
                 'SUMATIF AKHIR TAHUN', 'SUMATIF AKHIR JENJANG',
                 'NILAI AKHIR', 'NILAI TERKECIL', 'NILAI TERBESAR',
-                'RATA-RATA', 'RATA - RATA', 'KETERANGAN', 'GURU MATA PELAJARAN'
+                'RATA-RATA', 'RATA - RATA', 'KETERANGAN', 'GURU MATA PELAJARAN',
+                'JUMLAH', 'TOTAL', 'KKM', 'NIP', 'KEPALA SEKOLAH', 'WALI KELAS'
             ];
-            return forbidden.some(f => upper === f || upper.startsWith(f + ' :') || upper.startsWith(': ' + f));
+            return forbidden.some(f => upper === f || upper.startsWith(f + ' :') || upper.startsWith(f + ':') || upper.startsWith(': ' + f));
         }
 
         function parseWorkbookToStudents(wb) {
@@ -1285,11 +1120,14 @@
             let maxDetectedTp = 5;
 
             wb.SheetNames.forEach(sheetName => {
+                const sheetNameUp = sheetName.trim().toUpperCase();
+                if (sheetNameUp === '_CONFIG' || sheetNameUp === 'REKAP' || sheetNameUp === 'DASHBOARD') return;
+
                 const ws = wb.Sheets[sheetName];
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
                 if (!rows || rows.length === 0) return;
 
-                let currentClass = sheetName.trim().toUpperCase();
+                let currentClass = sheetNameUp;
                 let colMap = null;
 
                 for (let r = 0; r < rows.length; r++) {
@@ -1352,7 +1190,7 @@
                     }
 
                     if (!colMap) continue;
-                    if (joined.includes('KETERANGAN') || joined.includes('GURU MATA PELAJARAN')) {
+                    if (joined.includes('KETERANGAN') || joined.includes('GURU MATA PELAJARAN') || joined.includes('BEKASI,')) {
                         colMap = null;
                         continue;
                     }
@@ -1379,7 +1217,9 @@
                     if (pstsVal !== null || psasVal !== null || naVal !== null || raporVal !== null) {
                         hasAnyScore = true;
                     }
-                    if (!hasAnyScore && !/^\d+$/.test(row[0] || '')) continue;
+                    // Hanya masukkan jika baris memiliki minimal satu nilai atau nomor urut siswa valid
+                    const rowNumStr = colMap.nameIdx > 0 ? row[colMap.nameIdx - 1] : row[0];
+                    if (!hasAnyScore && !/^\d+$/.test(rowNumStr || '')) continue;
 
                     detectedClasses.add(currentClass);
                     const stObj = {
@@ -1771,7 +1611,9 @@
             document.getElementById('dashWelcomeTitle').textContent = `Selamat Datang, ${s.teacherName.toUpperCase()}`;
             document.getElementById('dashSubtitle').textContent = `Mata Pelajaran: ${s.subject.toUpperCase()} — ${s.schoolName.toUpperCase()}`;
 
-            const totalStudents = state.students.length;
+            // Hitung hanya siswa yang berada di daftar kelas aktif & memiliki nama valid
+            const activeStudents = state.students.filter(st => state.classes.includes(st.className) && !isLegendOrInvalidName(st.name));
+            const totalStudents = activeStudents.length;
             document.getElementById('statTotalClasses').textContent = `${state.classes.length} Kelas`;
             document.getElementById('statClassNames').textContent = state.classes.join(', ');
             document.getElementById('statTotalStudents').textContent = `${totalStudents} Siswa`;
@@ -1779,8 +1621,8 @@
                 ? `${totalStudents} siswa terdaftar di ${state.classes.length} kelas`
                 : 'Belum ada data siswa diimpor';
 
-            const origVals = state.students.map(st => st.raporAsli).filter(v => v !== null);
-            const finalVals = state.students.filter(st => getClassConfig(st.className).isProcessed && st.nilaiAkhir !== null).map(st => st.nilaiAkhir);
+            const origVals = activeStudents.map(st => st.raporAsli).filter(v => v !== null);
+            const finalVals = activeStudents.filter(st => getClassConfig(st.className).isProcessed && st.nilaiAkhir !== null).map(st => st.nilaiAkhir);
 
             const avgOrig = origVals.length ? origVals.reduce((a, b) => a + b, 0) / origVals.length : 0;
             const avgFinal = finalVals.length ? finalVals.reduce((a, b) => a + b, 0) / finalVals.length : 0;
