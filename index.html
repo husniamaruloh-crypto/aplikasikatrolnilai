@@ -282,23 +282,41 @@
                             <input type="text" id="setDatePlace" value="Bekasi, Desember 2026" required
                                 class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
-                        <div class="sm:col-span-2 border-t border-slate-200 pt-4 mt-1">
-                            <label class="block text-xs font-bold text-emerald-800 mb-1.5">
-                                <i class="fa-solid fa-table mr-1"></i> URL Web App Google Spreadsheet (Sinkronisasi 2 Arah)
-                            </label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="url" id="setSpreadsheetUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                                    class="flex-1 px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                <button type="button" id="testSyncPushBtn"
-                                    class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer whitespace-nowrap">
-                                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Kirim Data Sekarang
-                                </button>
-                                <button type="button" id="testSyncPullBtn"
-                                    class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap">
-                                    <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Tarik Data Spreadsheet
+                        <div class="sm:col-span-2 border-t border-slate-200 pt-4 mt-1 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-800 mb-1.5">
+                                    <i class="fa-solid fa-table mr-1"></i> URL Web App Google Spreadsheet (Permanen / Tetap)
+                                </label>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="url" id="setSpreadsheetUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                                        class="flex-1 px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <button type="button" id="testSyncPushBtn"
+                                        class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer whitespace-nowrap">
+                                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Kirim Data Sekarang
+                                    </button>
+                                    <button type="button" id="testSyncPullBtn"
+                                        class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap">
+                                        <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Tarik Data Spreadsheet
+                                    </button>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">Agar URL ini permanen di semua perangkat/akun, tempelkan URL <code>/exec</code> Anda pada konstanta <code>DEFAULT_SPREADSHEET_URL</code> di dalam kode aplikasi.</p>
+                            </div>
+
+                            <!-- Manajemen Arsip & Periode Penilaian Baru -->
+                            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-xs font-bold text-amber-900">
+                                        <i class="fa-solid fa-box-archive mr-1"></i> Ganti Periode / Penilaian Baru (Data Lama Tetap Aman)
+                                    </div>
+                                    <p class="text-[11px] text-amber-800 mt-0.5">
+                                        Mengarsipkan nilai periode saat ini ke tab arsip di Spreadsheet (mis. <code>9-D [PSAS 26-27]</code>) lalu menyiapkan lembar penilaian baru yang bersih.
+                                    </p>
+                                </div>
+                                <button type="button" id="archiveAndNewBtn"
+                                    class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer whitespace-nowrap">
+                                    <i class="fa-solid fa-folder-plus mr-1"></i> Arsipkan &amp; Mulai Penilaian Baru
                                 </button>
                             </div>
-                            <p class="text-[11px] text-slate-500 mt-1">Pastikan URL berakhiran <code>/exec</code> dan saat Deploy dipilih akses <strong>Siapa saja (Anyone)</strong>.</p>
                         </div>
                         <div class="sm:col-span-2 pt-2 flex justify-end">
                             <button type="submit"
@@ -430,17 +448,26 @@
 
                     <!-- Bilah Status Proses & Tombol Simpan Perubahan Nilai Akhir -->
                     <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-                        <div id="processStatusText" class="text-xs text-slate-600">
-                            Status: <strong>Belum diproses.</strong> Klik tombol <strong>Proses Nilai Kelas Ini</strong> untuk memunculkan Rapor Katrol &amp; Nilai Akhir.
+                        <div class="flex flex-col gap-1">
+                            <div id="processStatusText" class="text-xs text-slate-600">
+                                Status: <strong>Belum diproses.</strong> Klik tombol <strong>Proses Nilai Kelas Ini</strong> untuk memunculkan Rapor Katrol &amp; Nilai Akhir.
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="font-semibold text-teal-800"><i class="fa-solid fa-folder-open mr-1"></i>Sheet Kegiatan Spreadsheet:</span>
+                                <select id="activitySheetSelect" class="px-2.5 py-1 text-xs font-bold border border-teal-300 rounded-lg bg-white text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="PSAS 2026-2027">PSAS 2026-2027</option>
+                                </select>
+                                <span id="activeActivityBadge" class="text-[11px] text-slate-500">(Semua kelas berada dalam 1 sheet kegiatan ini)</span>
+                            </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" id="syncPullBtn" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-rotate"></i>
-                                <span>Ambil dari Spreadsheet</span>
+                                <span>Muat Kegiatan Ini</span>
                             </button>
                             <button type="button" id="syncPushBtn" class="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <span>Kirim ke Spreadsheet</span>
+                                <span>Simpan ke Sheet Kegiatan</span>
                             </button>
                             <button type="button" id="resetEditedBtn" class="hidden px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold rounded-lg transition cursor-pointer">
                                 Reset ke Hasil Katrol
@@ -541,11 +568,18 @@
     </div>
 
     <script>
+        // ==================== URL WEB APP PERMANEN (TEMPEL SEKALI DI SINI) ====================
+        // Ganti string kosong di bawah ini dengan URL Web App (/exec) milik Anda agar otomatis
+        // terhubung di perangkat atau akun browser mana saja tanpa perlu input ulang.
+        const DEFAULT_SPREADSHEET_URL = 'https://script.google.com/macros/s/AKfycbyT5tyZzr9vNIL73V0FWiS0qwPIOdd9KLNOZkNIcNxXwFxLBfv4qAB85SPlxCxt5yOFzw/exec';
+
         // ==================== STATE APLIKASI ====================
         const state = {
             isLoggedIn: false,
             activeTab: 'dashboard',
-            spreadsheetUrl: localStorage.getItem('katrol_spreadsheet_url') || '',
+            spreadsheetUrl: DEFAULT_SPREADSHEET_URL || localStorage.getItem('katrol_spreadsheet_url') || '',
+            activities: ['PSAS 2026-2027'],
+            activeActivity: 'PSAS 2026-2027',
             settings: {
                 schoolName: 'SMP NEGERI 2 SERANG BARU',
                 teacherName: 'HUSNI AMARULOH, S.TP.',
@@ -590,6 +624,12 @@
             if (name.includes('PSAT')) return 'PSAT';
             if (name.includes('PSAJ')) return 'PSAJ';
             return 'PSAS';
+        }
+
+        function getCurrentActivitySheetName() {
+            const shortCode = getAssessmentShort();
+            const yr = (state.settings.academicYear || '2026/2027').replace(/\//g, '-').trim();
+            return `${shortCode} ${yr}`;
         }
 
         function getClassConfig(cls) {
@@ -749,27 +789,40 @@
             state.settings.datePlace = document.getElementById('setDatePlace').value.trim() || 'Bekasi, Desember 2026';
             state.spreadsheetUrl = document.getElementById('setSpreadsheetUrl').value.trim();
             localStorage.setItem('katrol_spreadsheet_url', state.spreadsheetUrl);
+
+            const actName = getCurrentActivitySheetName();
+            state.activeActivity = actName;
+            if (!state.activities.includes(actName)) {
+                state.activities.push(actName);
+            }
             renderAllViews();
-            showToast('Pengaturan awal & URL Spreadsheet berhasil disimpan.', 'success');
+            showToast(`Pengaturan disimpan. Target sheet kegiatan: "${actName}".`, 'success');
         });
 
-        // ==================== SINKRONISASI DUA ARAH GOOGLE SPREADSHEET ====================
-        async function syncPushToSpreadsheet() {
-            const url = (document.getElementById('setSpreadsheetUrl').value || state.spreadsheetUrl || '').trim();
+        // ==================== SINKRONISASI DUA ARAH BERBASIS KEGIATAN ====================
+        async function syncPushToSpreadsheet(customActivityName = '') {
+            const url = (DEFAULT_SPREADSHEET_URL || document.getElementById('setSpreadsheetUrl').value || state.spreadsheetUrl || '').trim();
             if (!url) {
                 showToast('Isi URL Web App Google Spreadsheet terlebih dahulu di menu Pengaturan Awal.', 'warning');
                 navigateTo('settings');
-                return;
+                return false;
             }
             if (!url.includes('/exec')) {
                 showToast('URL salah! Gunakan URL Web App yang berakhiran /exec (bukan /dev atau link spreadsheet).', 'error');
-                return;
+                return false;
             }
             state.spreadsheetUrl = url;
             localStorage.setItem('katrol_spreadsheet_url', url);
 
+            const targetActivity = (customActivityName || getCurrentActivitySheetName()).trim();
+            state.activeActivity = targetActivity;
+            if (!state.activities.includes(targetActivity)) {
+                state.activities.push(targetActivity);
+            }
+
             const payload = {
                 action: 'syncUp',
+                activityName: targetActivity,
                 settings: state.settings,
                 classes: state.classes,
                 classConfigs: state.classConfigs,
@@ -778,7 +831,7 @@
             };
 
             try {
-                showToast('Mengirim data ke Google Spreadsheet...', 'info');
+                showToast(`Menyimpan semua kelas ke sheet "${targetActivity}"...`, 'info');
                 const res = await fetch(url, {
                     method: 'POST',
                     redirect: 'follow',
@@ -790,16 +843,202 @@
                 try { json = JSON.parse(text); } catch (_) {}
 
                 if (json && json.status === 'success') {
-                    showToast(`Berhasil sinkron! Sheet kelas (${state.classes.join(', ')}) telah dibuat di Spreadsheet.`, 'success');
+                    if (json.detail && Array.isArray(json.detail.activities) && json.detail.activities.length > 0) {
+                        state.activities = json.detail.activities;
+                    }
+                    renderAllViews();
+                    showToast(`Berhasil! Semua kelas (${state.classes.join(', ')}) tersimpan dalam 1 sheet "${targetActivity}".`, 'success');
+                    return true;
                 } else {
-                    // Fallback no-cors apabila browser memblokir bacaan respons redirect Google
                     await fetch(url, {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify(payload)
                     });
-                    showToast('Permintaan sinkronisasi terkirim! Silakan cek tab kelas di Google Spreadsheet Anda.', 'success');
+                    renderAllViews();
+                    showToast(`Data terkirim ke sheet "${targetActivity}"! Silakan cek tab di Google Spreadsheet Anda.`, 'success');
+                    return true;
+                }
+            } catch (err) {
+                console.error(err);
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    renderAllViews();
+                    showToast(`Data terkirim ke sheet "${targetActivity}" (mode fallback).`, 'success');
+                    return true;
+                } catch (e2) {
+                    showToast('Gagal terhubung ke Google Spreadsheet. Periksa koneksi internet & URL /exec.', 'error');
+                    return false;
+                }
+            }
+        }
+
+        async function syncPullFromSpreadsheet(requestedActivity = '') {
+            const url = (DEFAULT_SPREADSHEET_URL || state.spreadsheetUrl || document.getElementById('setSpreadsheetUrl').value || '').trim();
+            if (!url) {
+                showToast('Isi URL Web App Google Spreadsheet terlebih dahulu di menu Pengaturan Awal.', 'warning');
+                navigateTo('settings');
+                return;
+            }
+            state.spreadsheetUrl = url;
+            localStorage.setItem('katrol_spreadsheet_url', url);
+
+            const selectedAct = requestedActivity || document.getElementById('activitySheetSelect').value || '';
+
+            try {
+                showToast(selectedAct ? `Memuat kegiatan "${selectedAct}" dari Spreadsheet...` : 'Memuat daftar kegiatan dari Spreadsheet...', 'info');
+                const separator = url.includes('?') ? '&' : '?';
+                const queryAct = selectedAct ? `&activity=${encodeURIComponent(selectedAct)}` : '';
+                const res = await fetch(`${url}${separator}action=syncDown${queryAct}&t=${Date.now()}`);
+                const json = await res.json();
+
+                if (json.status === 'success' && json.data) {
+                    const d = json.data;
+                    if (Array.isArray(d.activities) && d.activities.length > 0) {
+                        state.activities = d.activities;
+                    }
+                    if (d.activeActivity) {
+                        state.activeActivity = d.activeActivity;
+                    }
+                    if (d.settings) {
+                        Object.assign(state.settings, d.settings);
+                        document.getElementById('setSchoolName').value = state.settings.schoolName || '';
+                        document.getElementById('setSubject').value = state.settings.subject || '';
+                        document.getElementById('setTeacherName').value = state.settings.teacherName || '';
+                        document.getElementById('setTeacherNip').value = state.settings.teacherNip || '';
+                        document.getElementById('setAssessmentName').value = state.settings.assessmentName || 'Penilaian Sumatif Akhir Semester (PSAS)';
+                        document.getElementById('setSemester').value = state.settings.semester || 'I / GANJIL';
+                        document.getElementById('setAcademicYear').value = state.settings.academicYear || '2026/2027';
+                        document.getElementById('setDatePlace').value = state.settings.datePlace || 'Bekasi, Desember 2026';
+                    }
+                    if (d.classes && d.classes.length > 0) {
+                        state.classes = d.classes;
+                        if (!state.classes.includes(state.activeClass)) {
+                            state.activeClass = state.classes[0];
+                        }
+                    }
+                    if (d.classConfigs) {
+                        state.classConfigs = d.classConfigs;
+                    }
+                    if (d.tpCount) {
+                        state.tpCount = Math.max(5, Math.min(10, Number(d.tpCount) || 5));
+                        document.getElementById('tpCountSelect').value = String(state.tpCount);
+                    }
+                    if (Array.isArray(d.students)) {
+                        state.students = d.students;
+                        state.students.forEach(st => computeStudentBaseGrades(st));
+                    }
+                    renderAllViews();
+                    showToast(`Berhasil memuat ${state.students.length} siswa dari sheet "${state.activeActivity}".`, 'success');
+                } else {
+                    showToast(json.message || 'Gagal membaca data dari Spreadsheet.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengambil data dari Google Spreadsheet. Periksa URL Web App.', 'error');
+            }
+        }
+
+        document.getElementById('syncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
+        document.getElementById('testSyncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
+        document.getElementById('syncPullBtn').addEventListener('click', () => syncPullFromSpreadsheet(''));
+        document.getElementById('testSyncPullBtn').addEventListener('click', () => syncPullFromSpreadsheet(''));
+
+        document.getElementById('activitySheetSelect').addEventListener('change', (e) => {
+            const chosen = e.target.value;
+            state.activeActivity = chosen;
+            syncPullFromSpreadsheet(chosen);
+        });
+
+        // Simpan Kegiatan Saat Ini & Siapkan Form Kosong untuk Kegiatan Penilaian Berikutnya
+        document.getElementById('archiveAndNewBtn').addEventListener('click', async () => {
+            if (state.students.length > 0) {
+                const ok = await syncPushToSpreadsheet(getCurrentActivitySheetName());
+                if (!ok) return;
+            }
+
+            // Reset nilai siswa untuk kegiatan penilaian berikutnya tanpa menghapus daftar nama & kelas
+            state.students.forEach(st => {
+                st.tp = Array(10).fill(null);
+                st.psts = null;
+                st.psas = null;
+                st.importedNa = null;
+                st.importedRapor = null;
+                st.na = null;
+                st.raporAsli = null;
+                st.raporKatrol = null;
+                st.nilaiAkhir = null;
+                st.draftNilaiAkhir = null;
+                st.isEdited = false;
+            });
+            state.classes.forEach(cls => {
+                state.classConfigs[cls] = { min: 75, max: 95, isProcessed: false, hasUnsavedChanges: false };
+            });
+
+            renderAllViews();
+            showToast('Nilai kegiatan sebelumnya aman di Spreadsheet. Silakan pilih Nama Penilaian/Semester baru lalu simpan!', 'success');
+        });
+
+        // ==================== SINKRONISASI DUA ARAH GOOGLE SPREADSHEET ====================
+        async function syncPushToSpreadsheet(archiveLabel = '') {
+            const url = (DEFAULT_SPREADSHEET_URL || document.getElementById('setSpreadsheetUrl').value || state.spreadsheetUrl || '').trim();
+            if (!url) {
+                showToast('Isi URL Web App Google Spreadsheet terlebih dahulu di menu Pengaturan Awal.', 'warning');
+                navigateTo('settings');
+                return false;
+            }
+            if (!url.includes('/exec')) {
+                showToast('URL salah! Gunakan URL Web App yang berakhiran /exec (bukan /dev atau link spreadsheet).', 'error');
+                return false;
+            }
+            state.spreadsheetUrl = url;
+            localStorage.setItem('katrol_spreadsheet_url', url);
+
+            const payload = {
+                action: 'syncUp',
+                archiveLabel: archiveLabel,
+                settings: state.settings,
+                classes: state.classes,
+                classConfigs: state.classConfigs,
+                tpCount: state.tpCount,
+                students: state.students
+            };
+
+            try {
+                showToast(archiveLabel ? `Mengarsipkan data periode [${archiveLabel}]...` : 'Mengirim data ke Google Spreadsheet...', 'info');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const text = await res.text();
+                let json = null;
+                try { json = JSON.parse(text); } catch (_) {}
+
+                if (json && json.status === 'success') {
+                    showToast(
+                        archiveLabel
+                            ? `Berhasil diarsipkan ke tab [${archiveLabel}] di Spreadsheet!`
+                            : `Berhasil sinkron! Sheet kelas (${state.classes.join(', ')}) telah diperbarui di Spreadsheet.`,
+                        'success'
+                    );
+                    return true;
+                } else {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    showToast('Permintaan sinkronisasi terkirim! Silakan cek tab di Google Spreadsheet Anda.', 'success');
+                    return true;
                 }
             } catch (err) {
                 console.error(err);
@@ -811,8 +1050,10 @@
                         body: JSON.stringify(payload)
                     });
                     showToast('Data terkirim ke Spreadsheet (mode fallback). Silakan refresh tab Google Spreadsheet Anda.', 'success');
+                    return true;
                 } catch (e2) {
                     showToast('Gagal terhubung ke Google Spreadsheet. Periksa koneksi internet & URL /exec.', 'error');
+                    return false;
                 }
             }
         }
@@ -837,14 +1078,14 @@
                     const d = json.data;
                     if (d.settings) {
                         Object.assign(state.settings, d.settings);
-                        document.getElementById('setSchoolName').value = state.settings.schoolName;
-                        document.getElementById('setSubject').value = state.settings.subject;
-                        document.getElementById('setTeacherName').value = state.settings.teacherName;
-                        document.getElementById('setTeacherNip').value = state.settings.teacherNip;
-                        document.getElementById('setAssessmentName').value = state.settings.assessmentName;
-                        document.getElementById('setSemester').value = state.settings.semester;
-                        document.getElementById('setAcademicYear').value = state.settings.academicYear;
-                        document.getElementById('setDatePlace').value = state.settings.datePlace;
+                        document.getElementById('setSchoolName').value = state.settings.schoolName || '';
+                        document.getElementById('setSubject').value = state.settings.subject || '';
+                        document.getElementById('setTeacherName').value = state.settings.teacherName || '';
+                        document.getElementById('setTeacherNip').value = state.settings.teacherNip || '';
+                        document.getElementById('setAssessmentName').value = state.settings.assessmentName || 'Penilaian Sumatif Akhir Semester (PSAS)';
+                        document.getElementById('setSemester').value = state.settings.semester || 'I / GANJIL';
+                        document.getElementById('setAcademicYear').value = state.settings.academicYear || '2026/2027';
+                        document.getElementById('setDatePlace').value = state.settings.datePlace || 'Bekasi, Desember 2026';
                     }
                     if (d.classes && d.classes.length > 0) {
                         state.classes = d.classes;
@@ -856,7 +1097,7 @@
                         state.classConfigs = d.classConfigs;
                     }
                     if (d.tpCount) {
-                        state.tpCount = Math.max(5, Math.min(10, Number(d.tpCount)));
+                        state.tpCount = Math.max(5, Math.min(10, Number(d.tpCount) || 5));
                         document.getElementById('tpCountSelect').value = String(state.tpCount);
                     }
                     if (Array.isArray(d.students)) {
@@ -864,20 +1105,55 @@
                         state.students.forEach(st => computeStudentBaseGrades(st));
                     }
                     renderAllViews();
-                    showToast(`Berhasil menarik ${state.students.length} data siswa dari Spreadsheet.`, 'success');
+                    showToast(`Berhasil menarik ${state.students.length} data siswa dari Google Spreadsheet.`, 'success');
                 } else {
-                    showToast('Data Spreadsheet kosong atau gagal dibaca.', 'warning');
+                    showToast(json.message || 'Gagal membaca data dari Spreadsheet.', 'error');
                 }
             } catch (err) {
                 console.error(err);
-                showToast('Gagal mengambil data dari Spreadsheet. Periksa URL Web App Anda.', 'error');
+                showToast('Gagal mengambil data dari Google Spreadsheet. Periksa URL Web App.', 'error');
             }
         }
 
-        document.getElementById('syncPushBtn').addEventListener('click', syncPushToSpreadsheet);
-        document.getElementById('testSyncPushBtn').addEventListener('click', syncPushToSpreadsheet);
+        document.getElementById('syncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
+        document.getElementById('testSyncPushBtn').addEventListener('click', () => syncPushToSpreadsheet(''));
         document.getElementById('syncPullBtn').addEventListener('click', syncPullFromSpreadsheet);
         document.getElementById('testSyncPullBtn').addEventListener('click', syncPullFromSpreadsheet);
+
+        // Arsipkan Penilaian Lama ke Spreadsheet & Mulai Penilaian Baru
+        document.getElementById('archiveAndNewBtn').addEventListener('click', async () => {
+            if (state.students.length === 0) {
+                showToast('Belum ada data siswa untuk diarsipkan.', 'warning');
+                return;
+            }
+            const assessShort = getAssessmentShort();
+            const yrShort = (state.settings.academicYear || '2026-2027').replace(/\//g, '-');
+            const label = `${assessShort} ${yrShort}`;
+
+            const ok = await syncPushToSpreadsheet(label);
+            if (!ok) return;
+
+            // Reset nilai siswa untuk penilaian periode berikutnya sambil mempertahankan daftar nama & kelas
+            state.students.forEach(st => {
+                st.tp = Array(10).fill(null);
+                st.psts = null;
+                st.psas = null;
+                st.importedNa = null;
+                st.importedRapor = null;
+                st.na = null;
+                st.raporAsli = null;
+                st.raporKatrol = null;
+                st.nilaiAkhir = null;
+                st.draftNilaiAkhir = null;
+                st.isEdited = false;
+            });
+            state.classes.forEach(cls => {
+                state.classConfigs[cls] = { min: 75, max: 95, isProcessed: false, hasUnsavedChanges: false };
+            });
+
+            renderAllViews();
+            showToast(`Data lama tersimpan di tab arsip [${label}]. Daftar nama siswa siap untuk penilaian baru!`, 'success');
+        });
 
         // ==================== PENGELOLAAN KELAS, TP & INPUT KATROL ====================
         document.getElementById('addClassBtn').addEventListener('click', () => {
@@ -1598,6 +1874,17 @@
             const prevRep = repSel.value;
             repSel.innerHTML = state.classes.map(cls => `<option value="${cls}">Kelas ${cls}</option>`).join('');
             repSel.value = state.classes.includes(prevRep) ? prevRep : state.activeClass;
+
+            // Sinkronkan dropdown Sheet Kegiatan Spreadsheet
+            const actSel = document.getElementById('activitySheetSelect');
+            if (actSel) {
+                const currentSheet = getCurrentActivitySheetName();
+                if (!state.activities.includes(currentSheet)) {
+                    state.activities.push(currentSheet);
+                }
+                actSel.innerHTML = state.activities.map(act => `<option value="${act}">${act}</option>`).join('');
+                actSel.value = state.activities.includes(state.activeActivity) ? state.activeActivity : currentSheet;
+            }
 
             updateDashboard();
             renderInputTable();
